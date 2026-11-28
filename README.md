@@ -87,6 +87,7 @@ A node is named after its label and the client's domain. For `example.org`:
 - The node definition, in `intake/`, and the candidate, in `candidates/`, are named after the fully qualified domain name, `<node_label>.<client_domain>.yml`.
 - The Incus instance name is the fully qualified domain name with dots replaced by hyphens, since Incus allows only letters, digits and hyphens, and at most 63 characters.
 - The node is added to Ansible's inventory under its fully qualified domain name, and `hostname -f` on the node returns it.
+- uc-raw-node is uc-node's earlier name. The ownership markers keep it, `/etc/uc-raw-node/owner`, which holds `uc-raw-node`, and the Incus key `user.uc-raw-node.owner`, and so do some of the build's messages, such as "was not created by uc-raw-node".
 
 ## Requirements
 
@@ -126,7 +127,7 @@ uc-node's only secrets are the password hashes of each build batch. It never hol
 | `~/.secrets/uc/build/batches/<batch>.yml` | `root_password_hash` and `initial_password_hash`, written by `scripts/new-batch`, mode `0600` in directories of mode `0700`, and read only through `uc_secret`, which refuses a file whose modes or owner are wrong |
 | `~/.secrets/uc/fleet/batches/<batch>.yml` | uc-controller's: the batch password itself. uc-node never reads it |
 
-`UC_NODE_SECRETS_DIR` names another secrets root in place of `~/.secrets/uc/build`, for the tests. The client inventory holds no secret: its pre-commit hook runs uc-controller's `check_inventory.py`, which refuses a crypt hash in any file. [Set Up a Client](en/docs/guides/0-set-up-a-client.md) moves node definitions out of `~/.secrets/uc-raw/`, where uc-node 0.2.0 kept them with their hashes.
+`UC_NODE_SECRETS_DIR` names another secrets root in place of `~/.secrets/uc/build`, for the tests. The client inventory holds no secret: its pre-commit hook runs uc-controller's `check_inventory.py`, which refuses a crypt hash in any file.
 
 Never commit a node definition, a password hash, a real address or a client's name to this repository. Examples use the safe values register in uc-contracts: `example.org`, `example-org`, `203.0.113.0/24`, `198.51.100.0/24` and batches `raw-1970-01-01-NN`. See [Handle Secrets Committed to a Repository](en/docs/guides/secrets/handle-secrets-committed-to-a-repository.md) if one slips through.
 

@@ -1,7 +1,7 @@
 ---
 title: Set Up the Defaults for New Nodes
 description: How to write a client inventory's intake/defaults.yml, the values scripts/new-node offers for each new node definition, and check that the script accepts them.
-version: 0.2.2
+version: 0.2.3
 status: provisional
 date: 2026-11-27
 language: en-CA
@@ -18,6 +18,8 @@ This guide assumes the client is set up as [Set Up a Client](0-set-up-a-client.m
 Without this file, `scripts/new-node` says "No defaults file", asks for every value, and offers no client domain and no key.
 
 ## Write the file
+
+uc-controller 0.2.0's template has `intake/` already. `mkdir -p` changes nothing then, and makes it for a client inventory made before 0.2.0:
 
 ```sh
 mkdir -p ~/.private/uc/example-org/uc-inventory/intake
@@ -40,7 +42,7 @@ initial_username: initial
 
 # The client's key, which the initial user logs in with: the path to its
 # .pub file, or the key line itself. The node definition holds the key line.
-# A path keeps this line within the client inventory's yamllint limit.
+# A path keeps this line within the client inventory's yamllint line length.
 ssh_public_key: ~/.ssh/example-org-raw-initial-id_ed25519.pub
 
 # The port SSH listens on. Keep 22: the client inventory layout fixes it there.
@@ -57,7 +59,7 @@ ssh_sources: []
 
 The file must be at exactly `intake/defaults.yml` in the client inventory, and is committed with it. It holds only the settings in the table below, each named as in a node definition. `scripts/new-node` refuses any other setting, such as `initial_user` or `node_address`, and names it, rather than ignore it.
 
-Give `ssh_public_key` as a path. The key line itself, with the client's comment, is about 130 characters, and the client inventory's yamllint limit is 120. `scripts/new-node` folds the key line before its comment in the node definitions it writes, so they fit: leave the fold as it is.
+Give `ssh_public_key` as a path. The key line itself, with the client's comment, is about 130 characters, and the client inventory's yamllint line length is 120, a warning in uc-controller 0.2.0's template, which the pre-commit hook shows and does not stop on. `scripts/new-node` folds the key line before its comment in the node definitions it writes, so they fit and add no warning: leave the fold as it is.
 
 | Setting | Rule |
 | :-- | :-- |
@@ -83,6 +85,7 @@ Next: [Build and Check a Raw Node](2-build-and-check-a-raw-node.md) on the local
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.2.3 | 2026-11-27 | For uc-controller 0.2.0: yamllint's line length is a warning, and the template has `intake/`. From the review of the handoff documentation, `en/docs/reviews/uc-node-handoff-docs-review-2026-11-27.md` |
 | 0.2.2 | 2026-11-27 | From phase two's run: `initial_username`, as in a node definition, in place of `initial_user`; only the settings in the table, others refused; `node_label` and `platform` listed; the key as a path, to stay within the yamllint limit |
 | 0.2.1 | 2026-11-27 | From the operator's notes on setting up `example-org`: what `scripts/new-node` says without the file, the client's key, the check against the client's folder, and batch names with the day's date instead of `raw-1970-01-01-01`, which is reserved for documents and tests |
 | 0.2.0 | 2026-11-27 | The defaults move from `~/.secrets/uc-raw/defaults.yml` to the client inventory's `intake/defaults.yml`, without the password hashes, which are in the build batch. Front matter, a table of the rules, and the optional `raw_node_batch` added |

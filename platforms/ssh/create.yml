@@ -72,8 +72,9 @@
           when: contract_probe.rc != 0
 
         # With IdentitiesOnly=yes, ssh offers only the keys ~/.ssh/config
-        # names for the address, or the default key files, so a key kept
-        # elsewhere needs an entry there. Show the entry the node needs.
+        # names for the address, or, when none is named, the default key
+        # files. Naming a key replaces the defaults, so root and the initial
+        # user must both accept the named key. Show the entry the node needs.
         - name: Find the private key of ssh_public_key
           ansible.builtin.find:
             paths: "{{ lookup('ansible.builtin.env', 'HOME') }}/.ssh"
@@ -96,7 +97,7 @@
         - name: Show the ~/.ssh/config entry the node needs
           ansible.builtin.debug:
             msg:
-              - "Both logins were refused with Permission denied. If the key is not one of the default key files, add this to ~/.ssh/config, before any Host * block:"
+              - "Both logins were refused with Permission denied. If ~/.ssh/config names no key for this address, add this entry, before any Host * block. Once it names a key, ssh offers that key alone, not the default key files, so on a fresh install root must accept it too:"
               - ""
               - "# uc-node: {{ node_fqdn }}"
               - "Host {{ node_address }}"

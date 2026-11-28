@@ -1,7 +1,7 @@
 ---
 title: OpenSSH PerSourcePenalties Lockouts
 description: OpenSSH 10 blocks an address that keeps failing to log in, which can lock the controller out of a node. How it happens, how to recognize it, how to recover, and how uc-node avoids it.
-version: 0.1.0
+version: 0.1.1
 status: provisional
 date: 2026-11-24
 language: en-CA
@@ -48,7 +48,7 @@ sudo journalctl -u ssh -b | grep -i penalty
 ## How uc-node avoids it
 
 - Each login is tried once, and a failed one is never retried. The create play on the ssh platform probes the contract connection once, then root on port 22 once, with plain `ssh` commands rather than `wait_for_connection`, and stops if neither works.
-- Every connection uses `IdentitiesOnly=yes`, so ssh offers only the default key files and the keys `~/.ssh/config` names for the node's address, never every key in the agent. A key kept elsewhere needs an entry in `~/.ssh/config`, which `scripts/new-node` prints, and the build prints when both logins are refused.
+- Every connection uses `IdentitiesOnly=yes`, so ssh offers only the keys `~/.ssh/config` names for the node's address, or, when none is named, the default key files, never every key in the agent. Naming a key replaces the default files, so on a fresh install root must accept the named key. A key kept elsewhere needs an entry in `~/.ssh/config`, which `scripts/new-node` prints, and the build prints when both logins are refused.
 - The reboot uses `ansible.builtin.reboot`, over the contract connection, as the initial user.
 
 A first build costs one failed login, the contract probe for an initial user that does not exist yet, which stays well within the penalty's threshold.
@@ -57,4 +57,5 @@ A first build costs one failed login, the contract probe for an initial user tha
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.1.1 | 2026-11-27 | `IdentitiesOnly=yes` offers the named keys, or the default key files only when no key is named, not both. From the handoff documentation review |
 | 0.1.0 | 2026-11-24 | First version |

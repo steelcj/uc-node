@@ -1,7 +1,7 @@
 ---
 title: Add a New Platform to the Raw Node Controller
 description: How to teach uc-node to build raw nodes on a new platform, with the ssh platform as the worked example.
-version: 0.3.0
+version: 0.3.1
 status: provisional
 date: 2026-11-27
 language: en-CA
@@ -111,7 +111,7 @@ There are two ways a host can come to exist:
 
 | Approach | How it works | When to use it |
 | :-- | :-- | :-- |
-| Adopt | You order a Debian 13 host by hand, with your SSH key installed for root, and give the controller its address | First. It works with any provider and ties the controller to none |
+| Adopt | You order a Debian 13 host by hand, with the client's SSH key installed for root, and give the controller its address | First. It works with any provider and ties the controller to none |
 | Provider API | The controller orders the host itself, for example with the `hetzner.hcloud` collection | Later, as a platform of its own, after the provider passes the Universal Cake metrics |
 
 The ssh platform adopts. A provider API would change only how the node comes to exist. Everything after that would be the same.
@@ -156,7 +156,7 @@ OpenSSH 10's PerSourcePenalties blocks an address that keeps failing to log in. 
 
 - each login is tried once, and a failed one is never retried
 - the probes are plain `ssh` commands, not `wait_for_connection`, which retries until it times out, and needs Python, which bootstrap installs later
-- every connection uses `IdentitiesOnly=yes`, so ssh offers only the default key files and the keys `~/.ssh/config` names for the address, never every key in the agent
+- every connection uses `IdentitiesOnly=yes`, so ssh offers only the keys `~/.ssh/config` names for the address, or, when none is named, the default key files, never every key in the agent
 
 With `IdentitiesOnly=yes`, a key kept outside the default files needs an entry in `~/.ssh/config`. Its `Host` line must be the address, since Ansible connects to `node_address`. `scripts/new-node` prints the entry, and the create play prints it when both logins are refused with `Permission denied`.
 
@@ -275,6 +275,7 @@ Run the checks from the platform's guide, then these, which matter most for a re
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.3.1 | 2026-11-27 | `IdentitiesOnly=yes` offers the named keys, or the default key files only when no key is named. The ssh platform's host is ordered with the client's key for root. From the handoff documentation review |
 | 0.3.0 | 2026-11-27 | Node definitions in a client inventory's `intake/`. The confirmation, the handover and rejections added to what stays the same, the candidate's address and the out-of-band fingerprint to what a platform must provide, and a second build changes three things |
 | 0.2.1 | 2026-11-24 | Linked the known issues, and added `node_connection_variables` to the create play's contract |
 | 0.2.0 | 2026-11-24 | Brought in line with what was built, still provisional: `ssh` instead of `vps`, `platforms.yml`, the `when` blocks and platform groups, group_vars under the inventory, `ansible.builtin.reboot` and the boot checks, `IdentitiesOnly`, the host key, root's keys, PerSourcePenalties, and the cloud-init ordering cycle |

@@ -1,7 +1,7 @@
 ---
 title: Build a Node on an SSH Host
 description: How to build a raw node on a Debian 13 host reached over SSH, such as a VPS, from a fresh install, how to check it, build it again, and what to do when something goes wrong.
-version: 0.3.1
+version: 0.3.2
 status: provisional
 date: 2026-11-27
 language: en-CA
@@ -9,7 +9,7 @@ language: en-CA
 
 # Build a Node on an SSH Host
 
-This guide builds a raw node on the `ssh` platform: a Debian 13 host that uc-node reaches over SSH, such as a VPS. It starts from a fresh install, a newly ordered Debian 13 host with your key installed for root, where root logs in on port 22 for the first build. Later builds log in as the initial user.
+This guide builds a raw node on the `ssh` platform: a Debian 13 host that uc-node reaches over SSH, such as a VPS. It starts from a fresh install, a newly ordered Debian 13 host with the client's key installed for root, where root logs in on port 22 for the first build. Later builds log in as the initial user.
 
 It assumes the client is set up as [Set Up a Client](0-set-up-a-client.md) describes, with a build batch and the defaults from [Set Up the Defaults for New Nodes](1-setup-the-defaults-for-new-nodes.md), and that the requirements in the [README](../../../README.md#requirements) are installed. Run every command from the repository directory.
 
@@ -42,16 +42,16 @@ The network configuration cloud-init wrote at the first boot stays in place. Cha
 
 ### Order the host
 
-Order Debian 13 with your SSH key installed for root. If the provider only sets a root password, install the key while password login still works, once:
+Order Debian 13 with the client's key, `~/.ssh/example-org-raw-initial-id_ed25519.pub`, installed for root, not your personal key. The `~/.ssh/config` entry below names the client's key for the host's address, and once an entry names a key, ssh offers that key alone: root at first contact and the initial user afterwards both log in with it. If the provider takes a key when you order, give it this one. If it only sets a root password, install the key while password login still works, once:
 
 ```sh
-ssh-copy-id -i ~/.ssh/id_ed25519.pub root@203.0.113.10
+ssh-copy-id -i ~/.ssh/example-org-raw-initial-id_ed25519.pub root@203.0.113.10
 ```
 
-Check the system is Debian 13, and whether the provider runs cloud-init:
+Check the system is Debian 13, and whether the provider runs cloud-init. The `~/.ssh/config` entry does not exist yet, so name the key on the command line, with `IdentitiesOnly=yes` so ssh offers it alone:
 
 ```sh
-ssh root@203.0.113.10 'cat /etc/os-release | head -n 2; ls /usr/bin/cloud-init'
+ssh -o IdentitiesOnly=yes -i ~/.ssh/example-org-raw-initial-id_ed25519 root@203.0.113.10 'cat /etc/os-release | head -n 2; ls /usr/bin/cloud-init'
 ```
 
 ### Test the console
@@ -70,7 +70,7 @@ The script writes `~/.private/uc/example-org/uc-inventory/intake/raw.example.org
 
 ## Add the node to ~/.ssh/config
 
-Every connection the build makes uses `IdentitiesOnly=yes`, so ssh offers only the default key files, such as `~/.ssh/id_ed25519`, and the keys `~/.ssh/config` names for the node's address. It never offers every key in the agent, which would count as failed logins on the node. A key kept anywhere else must be named in `~/.ssh/config`:
+Every connection the build makes uses `IdentitiesOnly=yes`, so ssh offers only the keys `~/.ssh/config` names for the node's address, or, when no key is named for it, the default key files, such as `~/.ssh/id_ed25519`. Naming a key replaces the default files, it does not add to them: OpenSSH adds the defaults only when no `IdentityFile` applies to the host. ssh never offers every key in the agent, which would count as failed logins on the node. Name the client's key:
 
 ```text
 # uc-node: raw.example.org
@@ -87,7 +87,19 @@ Host 203.0.113.10
 - Put the entry before any `Host *` block. ssh uses the first value it finds for each option, so a `Host *` block above it would win.
 - A new address means a new entry here, and a new known_hosts line, described next.
 
-Test the entry with one plain login before the build. For a fresh install, the key is root's:
+Check which keys ssh will offer for the address. With the entry in place, the client's key is the only one:
+
+```sh
+ssh -G root@203.0.113.10 | grep -i '^identityfile'
+```
+
+Output example:
+
+```text
+identityfile ~/.ssh/example-org-raw-initial-id_ed25519
+```
+
+Test the entry with one plain login before the build. For a fresh install, the key is root's, the client's key you installed when you ordered the host:
 
 ```sh
 ssh root@203.0.113.10 true && echo ok
@@ -125,7 +137,7 @@ cat /tmp/raw-example-org.key >> ~/.ssh/known_hosts
 rm /tmp/raw-example-org.key
 ```
 
-uc-node looks the host key up under the bare address, which is how ssh records a key on port 22, so the one line serves both the build and a manual `ssh`.
+uc-node looks the host key up under the bare address, which is how ssh records a key on port 22, so the one line serves both the build and a manual `ssh`. This is your own `~/.ssh/known_hosts`. The client inventory's `ssh/known_hosts`, which uc-controller's admission writes, is another file, keyed by the admitted name, such as `raw.example.org`, not by the address.
 
 Never turn host key checking off to save this step, with `StrictHostKeyChecking=no`, `accept-new` or `ANSIBLE_HOST_KEY_CHECKING=False`. The build refuses to run with Ansible's host key checking off.
 
@@ -311,9 +323,9 @@ Could not log in to 203.0.113.10 as initial on port 22 (initial@203.0.113.10: Pe
 
 Neither the initial user nor root accepted the key ssh offered. The task above the message shows the `~/.ssh/config` entry the node needs.
 
-- If the key is outside the default key files, add the entry, as [Add the node to ~/.ssh/config](#add-the-node-to-sshconfig) shows. A manual `ssh -i <key>` working is the sign of this: the build does not use `-i`.
+- If no entry names the key for the address, add the entry, as [Add the node to ~/.ssh/config](#add-the-node-to-sshconfig) shows. A manual `ssh -i <key>` working is the sign of this: the build does not use `-i`. `ssh -G root@<address> | grep -i '^identityfile'` lists the keys ssh will offer.
 - If the entry is there, check that its `Host` line is the address, and that it comes before any `Host *` block.
-- On a fresh install, check that the key is in root's `authorized_keys`.
+- On a fresh install, check that the client's key is in root's `authorized_keys`. A personal key installed for root when the host was ordered is no longer offered once the entry names the client's key.
 - On a node uc-node has already built, check `ssh_port`: the build looks for the initial user on `ssh_port`, and for root on port 22.
 
 Test with one plain `ssh` before running the build again.
@@ -410,6 +422,7 @@ The node booted, but systemd skipped a unit to break a cycle, and the task above
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.3.2 | 2026-11-27 | The client's key is installed for root when the host is ordered, not a personal key: once `~/.ssh/config` names a key for the address, ssh offers it alone and no longer the default key files, as OpenSSH's `readconf.c` adds them only when no `IdentityFile` applies. The check before the entry exists names the key with `-i` and `IdentitiesOnly=yes`, and `ssh -G` shows the keys ssh will offer. Your `~/.ssh/known_hosts` is told apart from the client inventory's. From the review of the handoff documentation, `en/docs/reviews/uc-node-handoff-docs-review-2026-11-27.md` |
 | 0.3.1 | 2026-11-27 | The remaining `-p 2222` examples removed, since SSH stays on 22, with the note on a manual `ssh` to another port. The fix for a node stuck in `starting`, which was in the removed section on earlier versions, moved to The node has not finished booting |
 | 0.3.0 | 2026-11-27 | Preparing an existing node and rebuilding a node made by an earlier version removed, with the other text on moving from uc-node 0.2.0 or uc-raw-node: nothing runs 0.2.0. Batch names in commands are `raw-YYYY-MM-DD-NN`, since `raw-1970-01-01-01` is reserved for documents and tests |
 | 0.2.0 | 2026-11-27 | Node definitions in the client inventory's `intake/`, built with `scripts/build`, with the hashes in a build batch: the password check reads the batch without showing the hash, a lost password means a new batch, and an old node definition is moved by guide 0. The confirmation and the candidate added to what the build does and checks, a second build changes three things, and troubleshooting for a hash in the node definition, the client inventory, `uc_secret` and the checker |

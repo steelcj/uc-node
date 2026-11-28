@@ -31,6 +31,10 @@ To be released as 0.3.0. 0.3.0 cannot read 0.2.0's node definitions, and has no 
 - A second build changes the reboot, the confirmation and the candidate.
 - The guides 1 to 3, the guide to adding a platform, and the README describe the client inventory, `scripts/build` and batches.
 
+### Fixed
+
+- The ssh platform's first build no longer depends on a key ssh will not offer. Guide 3 had root's personal key installed when the host is ordered, and said ssh offers the default key files beside the key `~/.ssh/config` names. It does not: once an entry names a key for the address, ssh offers that key alone. Guide 3 now installs the client's key for root, and the build's message when both logins are refused, the comment in `platforms/ssh/create.yml`, `CLAUDE.md`, Add a New Platform and the PerSourcePenalties known issue say how ssh chooses. No ssh build had run with the old order.
+
 ### Removed
 
 - Every use of `~/.secrets/uc-raw/` from the code.

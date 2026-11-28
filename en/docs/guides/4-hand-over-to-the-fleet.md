@@ -1,7 +1,7 @@
 ---
 title: Hand Over to the Fleet
 description: What connected securely means, where a built node's confirmation and candidate are, how to compare its fingerprint at the console, review and commit the candidate, and admit it with uc-controller's 05_admit.yml from candidates/, and what a rejection looks like and what to do with it.
-version: 0.1.4
+version: 0.1.5
 status: provisional
 date: 2026-11-27
 language: en-CA
@@ -11,7 +11,7 @@ language: en-CA
 
 uc-node takes a node from raw to connected securely, and uc-controller takes it from there. This guide covers the handover: what uc-node leaves behind when a build passes, what you check before admission, how to admit the node with uc-controller 0.2.0, and what uc-node leaves behind when a build fails.
 
-It assumes a node built as [Build and Check a Raw Node](2-build-and-check-a-raw-node.md) or [Build a Node on an SSH Host](3-build-a-node-on-an-ssh-host.md) describes. The examples use the client `example-org`, whose inventory is `~/.private/uc/example-org/uc-inventory`, the node `dev.example.org` on Incus, the batch `raw-1970-01-01-01`, and a uc-controller checkout at `~/uc-controller`.
+It assumes a node built as [Build and Check a Raw Node](2-build-and-check-a-raw-node.md) or [Build a Node on an SSH Host](3-build-a-node-on-an-ssh-host.md) describes. The examples use the client `example-org`, whose inventory is `~/.private/uc/example-org/uc-inventory`, the node `dev.example.org` on Incus, and a uc-controller checkout at `~/uc-controller`. The sample files and output show the batch `raw-1970-01-01-01`, which is reserved for documents and tests. The commands take your batch, as `raw-YYYY-MM-DD-NN`.
 
 ## Contents
 
@@ -249,7 +249,7 @@ Read the build's output for the failed task's message, then decide, as the lifec
 
 - Fix and rebuild. A wrong setting in the node definition, a batch whose password does not match, or a firewall setting that left the controller out: fix it, and build again. A build that passes writes the candidate again.
 - Rebuild from scratch. On Incus, `incus delete --force dev-example-org`, then build. On the ssh platform, reinstall the host at the provider, check its new host key, and adopt it again.
-- Leave it. A node you no longer want: delete it, and its node definition in `intake/`. On Incus:
+- Leave it. A node you no longer want: delete it, and its node definition in `intake/`. The example removes `stage-example-org`, the kind of node a rejection leaves, not `dev`: in example-org, `dev.example.org` is an admitted node, and these commands would delete it and its definition. Check the name before you run them. On Incus:
 
   ```sh
   incus delete --force stage-example-org
@@ -264,6 +264,7 @@ Leave the rejection files where they are. They are the record of what happened, 
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.1.5 | 2026-11-27 | The reserved batch is the sample output's, and the commands take yours. Leave it says why its example is `stage-example-org`, not the admitted `dev`. From the review of the handoff documentation, `en/docs/reviews/uc-node-handoff-docs-review-2026-11-27.md` |
 | 0.1.4 | 2026-11-27 | Admission reads `candidates/` itself, from uc-controller 0.2.0, with `admit_from_candidates=true`, and names the node by its fully qualified domain name. The conversion to `admit_candidates`, which 0.2.0 refuses, and This will change are gone. The section points to uc-controller's Admit and Onboard guide. Found in uc-controller's handover work |
 | 0.1.3 | 2026-11-27 | From phase two's run: review the candidate with `git diff --cached` after `git add`, since plain `git diff` shows nothing for a new file; a node definition committed earlier is no change; `UC_CONTROLLER` only on the commit; check the agent before `ssh-add`; admission's report, that it names the node by its hostname, what it writes, and the commit of `raw/admitted.yml` and `ssh/known_hosts`; how to leave a rejected node on Incus |
 | 0.1.2 | 2026-11-27 | A rejection removes the candidate from the working tree even when it was committed, so `git status` shows a deletion, and committing it keeps the client inventory saying what the fleet wants |

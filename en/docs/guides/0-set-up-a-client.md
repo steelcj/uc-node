@@ -1,7 +1,7 @@
 ---
 title: Set Up a Client
 description: How to make a client's private folder, its client inventory and its first commit, its client log, the client's SSH key, the defaults for its node definitions, and a build batch, before uc-node builds its first node.
-version: 0.2.1
+version: 0.2.2
 status: provisional
 date: 2026-11-27
 language: en-CA
@@ -99,7 +99,7 @@ Output example:
 
 ## Make the client inventory
 
-The client inventory is uc-controller's, made from its template by `scripts/new-inventory`. That script is in uc-controller, not uc-node. From the uc-controller checkout:
+The client inventory is uc-controller's, made from its template by `scripts/new-inventory`. That script is in uc-controller, not uc-node. This guide is written for uc-controller 0.2.0, as [Hand Over to the Fleet](4-hand-over-to-the-fleet.md) is. From the uc-controller checkout:
 
 ```sh
 cd ~/uc-controller
@@ -109,10 +109,13 @@ scripts/new-inventory ~/.private/uc/example-org/uc-inventory
 Output example:
 
 ```text
-Made a client inventory in /home/operator/.private/uc/example-org/uc-inventory. Next:
-  replace every CHANGE-ME value under /home/operator/.private/uc/example-org/uc-inventory/onboard/,
-  delete raw/incus.yml if this client has no Incus server,
-  then commit with UC_CONTROLLER=/home/operator/uc-controller set, and keep the repository private.
+Made a client inventory in /home/operator/.private/uc/example-org/uc-inventory
+  a git repository on the branch main, with its pre-commit hook, no remote and no commit.
+Next, as uc-node's guide 0, Set Up a Client (en/docs/guides/0-set-up-a-client.md in uc-node), describes:
+  replace every CHANGE-ME value under /home/operator/.private/uc/example-org/uc-inventory/onboard,
+  delete /home/operator/.private/uc/example-org/uc-inventory/raw/incus.yml if this client has no Incus server,
+  then make the first commit with UC_CONTROLLER=/home/operator/uc-controller set.
+Keep the repository private: it names the client's hosts and addresses.
 ```
 
 Run it once. A second run refuses, because the folder is no longer empty. If you are not sure the first worked, list the folder instead:
@@ -124,25 +127,15 @@ ls -A ~/.private/uc/example-org/uc-inventory
 Output example:
 
 ```text
-.git  .githooks  normalized  onboard  raw  README.md  ssh  .yamllint
+candidates  .git  .githooks  intake  normalized  onboard  raw  README.md  ssh  .yamllint
 ```
 
-The repository has no remote and no commit yet. Its branch is the one `git init` makes, which is `master` unless your git configuration says otherwise. Name it `main` now, before the first commit:
-
-```sh
-git -C ~/.private/uc/example-org/uc-inventory branch -m main
-```
-
-Then do what the script says, and leave the commit for later: [Make the first commit](#make-the-first-commit) makes it once the defaults are written.
+The repository is on the branch `main`, with no remote and no commit yet. Do what the script says, and leave the commit for later: [Make the first commit](#make-the-first-commit) makes it once the defaults are written.
 
 - Replace every `CHANGE-ME` value under `onboard/`, by uc-controller's guide `en/docs/guides/client-inventories.md`. `onboard_ssh_private_key_file` is the client's key, `~/.ssh/example-org-raw-initial-id_ed25519`, which [Make the client's SSH key](#make-the-clients-ssh-key) makes: uc-controller's admission logs in as the initial user with it.
 - Delete `raw/incus.yml` if the client has no Incus server.
 
-The template has no `intake/` or `candidates/` yet. Make `intake/` now. `scripts/new-node` makes it too when it is missing, and the build makes `candidates/`:
-
-```sh
-mkdir ~/.private/uc/example-org/uc-inventory/intake
-```
+The template has `intake/`, for the node definitions and their defaults, and `candidates/`, which the build writes. Both hold only a `.gitkeep` so far.
 
 The client inventory's pre-commit hook runs uc-controller's `scripts/check_inventory.py`, which refuses any file holding a crypt hash, a vault header, a private key or a lookup, `intake/` and `candidates/` included. It refuses every commit until `UC_CONTROLLER` is set to the uc-controller checkout. Keep the repository private.
 
@@ -192,7 +185,7 @@ ssh_port: 22
 ssh_sources: []
 ```
 
-`ssh_public_key` names the client's key from [Make the client's SSH key](#make-the-clients-ssh-key), as the path to its `.pub` file. A path keeps the line short: the key line itself, with the client's comment, is about 130 characters, past the client inventory's yamllint limit of 120. `scripts/new-node` writes the key line into each node definition folded before its comment, which fits, so leave the fold as it is. Then the limit can stay an error in `.yamllint`.
+`ssh_public_key` names the client's key from [Make the client's SSH key](#make-the-clients-ssh-key), as the path to its `.pub` file. A path keeps the line short: the key line itself, with the client's comment, is about 130 characters, past the client inventory's yamllint limit of 120. `scripts/new-node` writes the key line into each node definition folded before its comment, which fits, so leave the fold as it is. The template's `.yamllint` makes `line-length` a warning at 120, which the pre-commit hook shows and does not stop on, since public key lines in `onboard/` run past any limit. Lines that fit keep those warnings to the ones that cannot be helped.
 
 The file holds no hash, and only the settings `scripts/new-node` offers, named as in a node definition, such as `initial_username`. `scripts/new-node` refuses a defaults file that holds `root_password_hash`, `initial_password_hash` or any crypt hash, or a setting it does not offer, and names it.
 
@@ -288,6 +281,7 @@ The client is set up. Write the first node definition, and build it, as [Build a
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.2.2 | 2026-11-27 | Written for uc-controller 0.2.0: `new-inventory`'s output and the folder's listing as 0.2.0 makes them, its branch already `main`, the template's `intake/` and `candidates/`, and yamllint's `line-length` a warning. From the review of the handoff documentation, `en/docs/reviews/uc-node-handoff-docs-review-2026-11-27.md` |
 | 0.2.1 | 2026-11-27 | From phase two's run: the defaults setting is `initial_username`, as in a node definition, and `scripts/new-node` refuses one it does not offer; the key as a path keeps `intake/` within the yamllint limit, so the limit can stay an error; the first commit holds the template and the defaults, and a node definition is committed with its candidate |
 | 0.2.0 | 2026-11-27 | From the operator's notes on setting up `example-org`: `scripts/new-inventory` is uc-controller's, with its output and what a second run does; the branch `main` and the first commit; the client's SSH key, named by `intake/defaults.yml` and `onboard_ssh_private_key_file`; what `scripts/new-node` says without a defaults file; batch names as `raw-YYYY-MM-DD-NN` with the day's date, since `raw-1970-01-01-NN` is reserved for documents and tests. Moving node definitions out of `~/.secrets/uc-raw/` and retiring it removed: nothing runs 0.2.0 |
 | 0.1.0 | 2026-11-27 | First version, provisional: the client's folder, its inventory, log and intake defaults, a build batch for both controllers, moving node definitions out of `~/.secrets/uc-raw/`, and retiring `~/.secrets/uc-raw/` and `~/.secrets/uc-raw-node/` |

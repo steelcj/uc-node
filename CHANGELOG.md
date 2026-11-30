@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
 - robertdebock.openssh 5.1.0 falls back to the `sshd` service on releases it does not list, such as Linux Mint 22.3. The build sets `openssh_service` to `ssh` on the Debian family.
 To be released as 0.3.0. 0.3.0 cannot read 0.2.0's node definitions, and has no upgrade path from it: start from [Set Up a Client](en/docs/guides/0-set-up-a-client.md).
 

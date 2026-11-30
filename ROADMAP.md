@@ -59,6 +59,17 @@ On Incus, the build reads the node's host key fingerprint with `incus exec`, whi
 
 The ssh platform adopts a host ordered by hand. A provider whose API passes the Universal Cake metrics could have a platform of its own that orders the host, for example with the `hetzner.hcloud` collection, and then reuses the ssh platform's plays.
 
+### Smooth out the scripts/new-node prompts
+
+Found while writing a node definition for a Linux Mint desktop on the ssh platform:
+
+- Tab completion for paths, such as the SSH public key: set up `readline` with a filename completer where it exists, on Linux and macOS, and skip it on Windows, which has none.
+- Prompts with no default show empty brackets, such as `Client domain []` and `Node address []`, which reads as a default of nothing. Show nothing, or `(required)`, instead.
+- `Allow SSH only from (addresses or networks, blank for the default, any for any) []` does not say what the default is. Name it in the prompt, or show it in the brackets.
+- The initial user's password prompt states its rule, at least 15 characters, and the root password prompt states none. State a rule for both, or the same way for both.
+- The client domain message says "letters, digits and hyphens", but only lowercase letters are accepted. Say lowercase.
+- A mistyped node address, such as `192.169.1.109` for `192.168.1.109`, is only found when the build cannot connect. Show the address again in the summary before writing, or offer to check that it answers on the SSH port.
+
 ### Bring the design documents in line
 
 The uc-create-raw-node design brief and the simple split describe an earlier design: five playbooks, `raw_node_firewall`, a platform registry, attempt records and a validator. Update them to the controller as it is now, with its platforms in `inventory/group_vars/all/platforms.yml` and `platforms/`, or retire what no longer applies.

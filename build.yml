@@ -240,6 +240,12 @@
     - role: robertdebock.users
     - role: steelcj.foomuuri
     - role: robertdebock.openssh
+      vars:
+        # robertdebock.openssh 5.1.0 picks the service by distribution and
+        # release, and falls back to sshd for any it does not list, such as
+        # Linux Mint 22.3 (zena). On the Debian family the unit is ssh.service;
+        # sshd is only an alias while ssh.service is enabled.
+        openssh_service: "{{ 'ssh' if ansible_facts['os_family'] == 'Debian' else 'sshd' }}"
 
   tasks:
     # robertdebock.hostname sets only the hostname. Debian resolves its own

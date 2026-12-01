@@ -37,7 +37,24 @@ The ssh platform refuses a first build whose `ssh_port` is not the first-contact
 
 The role's templates always write `AuthorizedKeysCommand {{ openssh_authorized_keys_command }}`, with `none` as the default. sshd 10 does not read `none` as unset for this option, and logs "AuthorizedKeysCommand path is not absolute" whenever no key in `authorized_keys` matches. uc-node sets it to `/usr/bin/true`. Ask the role to leave the line out when the value is `none`. See [AuthorizedKeysCommand none in robertdebock.openssh](en/docs/known-issues/robertdebock-openssh-authorized-keys-command-none.md).
 
+### Raise the Debian family's SSH service name with robertdebock.openssh
+
+robertdebock.openssh 5.1.0 picks its service name from a list of distributions and releases, and falls back to `sshd` for any it does not list, Debian 13 and Linux Mint 22.3 included. On the Debian family the unit is `ssh.service`, and `sshd` is only an alias while it is enabled. `build.yml` sets `openssh_service` on the role for the Debian family. Ask the role to choose `ssh` for the whole Debian family, then remove the workaround.
+
 ## Later
+
+### A passphrase and a key of its own for each node's initial user
+
+`initial` gets the batch password and the client's key, shared by every node of a batch until normalize removes `initial`. Generate a passphrase per node, and an `initial` key that is thrown away once normalize has removed the account. A batch of one node is already a per-node password. Until then, keep production nodes in batches of their own, and small.
+
+### Check the SSH agent before a build
+
+A key loaded with `ssh-add -t` can expire part way through a build, and the agent then refuses to sign: "agent refused operation", and the build is rejected at the next reconnect. Check at the start of an ssh build that the agent can sign with the node's key, and say how to reload it, before anything changes.
+
+### Desktops and nodes from earlier builds on the ssh platform
+
+The ssh platform is documented for Debian 13 hosts. A Linux Mint 22.3 laptop, first set up by uc-node 0.2.0, was built and admitted on 2026-11-30, after its `initial` user was given the client's key and the batch password by hand. Document desktops as a target, and the steps for a node an earlier version built, which guide 3 dropped in 0.3.0.
+
 
 ### Decide which provider agents may stay on a raw node
 

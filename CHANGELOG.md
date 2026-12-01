@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-01
+
 ### Changed
 
 - The egress test expects uc-controller's checker to report RN-ACC-07, a sudoers rule with `NOPASSWD`, as a note rather than a fail, as it does from uc-controller's change to report it. A build no longer stops on such a rule, such as those Linux Mint ships in `/etc/sudoers.d/`.

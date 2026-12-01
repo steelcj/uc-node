@@ -129,7 +129,11 @@ class Confirmation(unittest.TestCase):
         result = self.check(self.rendered("sudo-nopasswd"))
         self.assertEqual(result["result"], "fail")
         clauses = {f["clause"] for f in result["findings"] if f["severity"] == "fail"}
-        self.assertEqual(clauses, {"RN-ACC-07", "RN-SSH-03"})
+        self.assertEqual(clauses, {"RN-SSH-03"})
+        # RN-ACC-07 is reported as a note, not refused: no NOPASSWD is server
+        # hardening, which uc-controller applies at specialize.
+        notes = {f["clause"] for f in result["findings"] if f["severity"] == "note"}
+        self.assertIn("RN-ACC-07", notes)
 
 
 @unittest.skipUnless(shutil.which("ansible-playbook"), "ansible-playbook not on PATH")

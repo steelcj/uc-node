@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The egress test expects uc-controller's checker to report RN-ACC-07, a sudoers rule with `NOPASSWD`, as a note rather than a fail, as it does from uc-controller's change to report it. A build no longer stops on such a rule, such as those Linux Mint ships in `/etc/sudoers.d/`.
+
 ## [0.3.0] - 2026-11-30
 
 - robertdebock.openssh 5.1.0 falls back to the `sshd` service on releases it does not list, such as Linux Mint 22.3. The build sets `openssh_service` to `ssh` on the Debian family.

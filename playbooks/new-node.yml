@@ -1,0 +1,98 @@
+---
+# Make a new machine ready for production. Run once per machine, from
+# uc-controller, against the customer's inventory:
+#
+#   ansible-playbook -i inventory/<customer-name> -l <host> ../uc-node/playbooks/new-node.yml
+
+- name: Prepare the machine as the initial user
+  hosts: all
+  gather_facts: false
+  become: true
+  vars:
+    ansible_user: "{{ initial_user }}"
+    ansible_become_password: "{{ initial_user_password }}"
+    bootstrap_become: true
+    umask: "0027"
+    umask_system: true
+    umask_home_mode: "0750"
+    umask_users: []
+    users_cron_allow: false
+    users:
+      - name: "{{ automation_user }}"
+        comment: "{{ automation_user_comment }}"
+        password: "{{ automation_user_password | password_hash('sha512') }}"
+        update_password: on_create
+        groups:
+          - sudo
+        authorized_keys:
+          - "{{ automation_ssh_public_key }}"
+        exclusive_keys: true
+    firewall_services:
+      - name: ssh
+    openssh_permit_root_login: "no"
+    openssh_password_authentication: "no"
+    openssh_challenge_response_authentication: "no"
+    openssh_authorized_keys_command: /usr/bin/true
+    openssh_service: "{{ 'ssh' if ansible_facts['os_family'] == 'Debian' else 'sshd' }}"
+
+  roles:
+    - robertdebock.bootstrap
+    - steelcj.umask
+    - robertdebock.users
+
+  tasks:
+    - name: Look for cloud-init
+      ansible.builtin.stat:
+        path: /usr/bin/cloud-init
+      register: cloud_init
+
+    - name: Turn off cloud-init, since Ansible configures the machine from here on
+      ansible.builtin.copy:
+        dest: /etc/cloud/cloud-init.disabled
+        content: ""
+        mode: "0644"
+      when: cloud_init.stat.exists
+
+    - name: Apply the base firewall
+      ansible.builtin.include_role:
+        name: robertdebock.firewall
+
+    - name: Set SSH to keys only, with root login refused
+      ansible.builtin.include_role:
+        name: robertdebock.openssh
+
+    # Close the initial user's SSH connection, which Ansible keeps open,
+    # so the initial user has no session left when it is removed.
+    - name: Close the connection as the initial user
+      ansible.builtin.meta: reset_connection
+
+- name: Remove the initial user, as the automation user
+  hosts: all
+  gather_facts: false
+  become: true
+  vars:
+    users_cron_allow: false
+    users:
+      - name: "{{ initial_user }}"
+        state: absent
+
+  tasks:
+    - name: Log in as the automation user over a new connection
+      ansible.builtin.ping:
+
+    # Its systemd user manager can outlive the SSH session, and userdel
+    # refuses a user that still has processes.
+    - name: End the initial user's processes
+      ansible.builtin.command: pkill -u {{ initial_user }}
+      register: pkill
+      changed_when: pkill.rc == 0
+      failed_when: pkill.rc > 1
+
+    - name: Remove the initial user, and with it its group
+      ansible.builtin.include_role:
+        name: robertdebock.users
+
+    - name: Remove the initial user's home directory
+      ansible.builtin.file:
+        path: /home/{{ initial_user }}
+        state: absent

@@ -5,3 +5,15 @@ All notable changes to this repository are recorded here, in the format of [Keep
 Write entries in the Unreleased section below as work happens. `scripts/cut-release.py` turns that section into a dated version section when a release is cut.
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-18
+
+Created working uc-node tested using incus including:
+
+modified:   README.md
+new file:   ansible.cfg
+new file:   lang/en/docs/design/uc-controller-layout-draft-v0.1.1.md
+new file:   lang/en/docs/design/uc-overview-v0.1.2.md
+new file:   playbooks/new-node.yml
+new file:   requirements.yml
+

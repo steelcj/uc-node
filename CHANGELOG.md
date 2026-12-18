@@ -6,6 +6,8 @@ Write entries in the Unreleased section below as work happens. `scripts/cut-rele
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
 ### Changed
 
 - Every robertdebock role pinned to its latest release: bootstrap 7.7.0, users 6.6.0, firewall 5.8.0, openssh 5.4.0.
